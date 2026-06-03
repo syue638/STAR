@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAR — Space Transcriptome & Resistome</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ===== CSS VARIABLES ===== */
+  :root {
+    --bg: #06090f;
+    --bg2: #0d1220;
+    --bg3: #111827;
+    --surface: #141c2e;
+    --surface2: #1a2540;
+    --border: #1e2d4a;
+    --border2: #243352;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --accent3: #93c5fd;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #8b5cf6;
+    --cyan: #06b6d4;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --mono: 'Space Mono', monospace;
+    --display: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+    --radius: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  /* ===== RESET ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ===== STARFIELD BG ===== */
+  #starfield {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .star {
+    position: absolute; border-radius: 50%;
+    background: white; animation: twinkle var(--dur) ease-in-out infinite;
+    opacity: 0;
+  }
+  @keyframes twinkle {
+    0%,100% { opacity: 0; } 50% { opacity: var(--max-op); }
+  }
+
+  .star-abbr {
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 1.2em;
+    font-family: var(--display);
+    margin-right: 2px;
+  }
+
+  /* ===== LAYOUT ===== */
+  #app { position: relative; z-index: 1; }
+
+  /* ===== NAV ===== */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,9,15,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; gap: 0;
+    height: 56px;
+  }
+  .nav-logo {
+    font-family: var(--display);
+    font-weight: 800; font-size: 20px;
+    color: var(--accent2);
+    letter-spacing: -0.5px;
+    margin-right: 40px; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-logo span { color: var(--text3); font-size: 12px; font-weight: 400; font-family: var(--mono); }
+  .nav-links { display: flex; gap: 2px; flex: 1; }
+  .nav-link {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--text2);
+    cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .nav-link:hover { color: var(--text); background: var(--surface); }
+  .nav-link.active { color: var(--accent2); background: rgba(59,130,246,0.12); }
+  .nav-search {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px; width: 260px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .nav-search:hover { border-color: var(--accent); }
+  .nav-search input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-family: var(--body); font-size: 13px;
+    width: 100%; cursor: pointer;
+  }
+  .nav-search input::placeholder { color: var(--text3); }
+  .search-icon { color: var(--text3); font-size: 14px; flex-shrink: 0; }
+
+  /* ===== BREADCRUMB ===== */
+  .breadcrumb {
+    padding: 10px 32px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-family: var(--mono);
+    color: var(--text3);
+    flex-wrap: wrap;
+  }
+  .breadcrumb-item { cursor: pointer; transition: color 0.15s; }
+  .breadcrumb-item:hover { color: var(--accent2); }
+  .breadcrumb-item.current { color: var(--text2); cursor: default; }
+  .breadcrumb-sep { color: var(--text3); opacity: 0.4; }
+
+  /* ===== PAGE CONTAINER ===== */
+  .page { display: none; padding: 32px; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ===== SECTION TITLES ===== */
+  .section-title {
+    font-family: var(--display); font-weight: 700; font-size: 22px;
+    color: var(--text); margin-bottom: 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-sub { color: var(--text3); font-size: 13px; margin-bottom: 24px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; font-weight: 400;
+    padding: 2px 8px; border-radius: 4px;
+    background: rgba(59,130,246,0.12); color: var(--accent3);
+    border: 1px solid rgba(59,130,246,0.2);
+  }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover { border-color: var(--border2); box-shadow: var(--shadow); }
+  .card-grid { display: grid; gap: 16px; }
+  .card-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .card-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .card-grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* ===== STAT CARD ===== */
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .stat-label { font-size: 11px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .stat-value { font-family: var(--display); font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .stat-blue .stat-value { color: var(--accent2); }
+  .stat-green .stat-value { color: var(--green); }
+  .stat-amber .stat-value { color: var(--amber); }
+  .stat-purple .stat-value { color: var(--purple); }
+  .stat-cyan .stat-value { color: var(--cyan); }
+
+  /* ===== TABLE LAYOUT CONFIG ===== */
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow-x: auto;
+    -webkit-overflow-scrolling: touch; min-width: 0;
+  }
+  
+  /* 改用强规则 Fixed 布局，允许单元格横向拓展并自主伸缩列宽 */
+  .table-wrap table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1300px; /* 强制大表具有弹性滚动轴，避免宽数据被强行压缩 */
+  }
+  #sources-table {
+    min-width: 1000px;
+  }
+
+  .table-toolbar {
+    padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border); background: var(--surface2);
+  }
+  .table-toolbar-title { font-family: var(--display); font-weight: 600; font-size: 14px; flex: 1; }
+  .search-input {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px;
+    color: var(--text); font-size: 12px; font-family: var(--body);
+    outline: none; width: 200px; transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .btn {
+    padding: 6px 14px; border-radius: 6px; font-size: 12px;
+    font-family: var(--body); font-weight: 500;
+    cursor: pointer; border: none; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--bg2); }
+  
+  /* 表头单元格相对定位，为列宽拖拽手柄提供参照 */
+  th {
+    padding: 10px 14px; text-align: left;
+    font-family: var(--mono); font-size: 10px; font-weight: 400;
+    color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+    position: relative;
+    user-select: none;
+  }
+  th::after {
+    content: '↕'; position: absolute; right: 8px; opacity: 0.2;
+    font-size: 10px; transition: opacity 0.15s;
+  }
+  th.sort-asc::after { content: '↑'; opacity: 0.9; }
+  th.sort-desc::after { content: '↓'; opacity: 0.9; }
+  th:hover { color: var(--text2); }
+  th:hover::after { opacity: 0.5; }
+  
+  /* ===== 列宽调节器 Resizer 样式 ===== */
+  .col-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    cursor: col-resize;
+    user-select: none;
+    z-index: 10;
+    height: 100%;
+    border-right: 2px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .col-resizer:hover, .col-resizer.resizing {
+    border-right-color: var(--accent2);
+  }
+
+  td {
+    padding: 9px 14px; font-size: 12px; color: var(--text2);
+    border-bottom: 1px solid rgba(30,45,74,0.5);
+    white-space: nowrap; 
+    overflow: hidden; 
+    text-overflow: ellipsis;
+    transition: color 0.15s;
+  }
+  td:hover {
+    color: var(--accent2);
+    cursor: pointer;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(59,130,246,0.03); color: var(--text); }
+  td.link { color: var(--accent2); cursor: pointer; }
+  td.link:hover { text-decoration: underline; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 4px;
+    font-size: 10px; font-family: var(--mono); font-weight: 400;
+  }
+  .badge-blue { background: rgba(59,130,246,0.12); color: var(--accent3); }
+  .badge-green { background: rgba(16,185,129,0.12); color: #34d399; }
+  .badge-amber { background: rgba(245,158,11,0.12); color: #fcd34d; }
+  .badge-red { background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .badge-purple { background: rgba(139,92,246,0.12); color: #c4b5fd; }
+  .badge-gray { background: rgba(100,116,139,0.15); color: var(--text3); }
+  .pagination {
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border); font-size: 12px; color: var(--text3);
+  }
+  .page-btns { display: flex; gap: 4px; }
+  .page-btn {
+    width: 28px; height: 28px; border-radius: 5px; display: flex;
+    align-items: center; justify-content: center; cursor: pointer;
+    font-size: 12px; font-family: var(--mono); transition: all 0.15s;
+    border: 1px solid var(--border); color: var(--text2);
+  }
+  .page-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .page-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* ===== HOME PAGE ===== */
+  .hero {
+    padding: 64px 0 48px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    letter-spacing: 0.15em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-eyebrow::before {
+    content: ''; width: 32px; height: 1px; background: var(--accent);
+  }
+  .hero-title {
+    font-family: var(--display); font-size: 52px; font-weight: 800;
+    line-height: 1.05; letter-spacing: -1.5px;
+    color: var(--text);
+  }
+  .hero-title .hl { color: var(--accent2); }
+  .hero-desc { font-size: 16px; color: var(--text2); max-width: 600px; line-height: 1.7; }
+  .hero-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .btn-lg { padding: 10px 24px; font-size: 14px; border-radius: 8px; }
+
+  .source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .source-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .source-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--card-accent, var(--accent));
+  }
+  .source-card:hover { border-color: var(--border2); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .source-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .source-card-id { font-family: var(--mono); font-size: 13px; color: var(--accent2); font-weight: 700; }
+  .source-card-type { font-size: 10px; font-family: var(--mono); color: var(--text3); background: var(--bg2); padding: 2px 8px; border-radius: 4px; }
+  .source-card-name { font-family: var(--display); font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+  .source-card-desc { font-size: 12px; color: var(--text3); margin-bottom: 16px; line-height: 1.5; }
+  .source-card-stats { display: flex; gap: 16px; }
+  .sc-stat { font-size: 11px; }
+  .sc-stat .v { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); display: block; }
+  .sc-stat .l { color: var(--text3); }
+
+  /* ===== OVERVIEW STATS ROW ===== */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+
+  /* ===== SOURCE DETAIL ===== */
+  .source-header {
+    display: flex; align-items: flex-start; gap: 20px;
+    padding: 24px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 24px;
+  }
+  .source-icon {
+    width: 56px; height: 56px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .source-meta { flex: 1; }
+  .source-meta-id { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-bottom: 4px; }
+  .source-meta-name { font-family: var(--display); font-weight: 700; font-size: 24px; margin-bottom: 8px; }
+  .source-meta-desc { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 600px; }
+  .source-tabs { display: flex; gap: 4px; margin-bottom: 24px; }
+  .source-tab {
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+  .source-tab:hover { color: var(--text); background: var(--surface2); }
+  .source-tab.active { color: var(--accent2); background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2); }
+
+  /* ===== GLOBAL SEARCH MODAL ===== */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: flex-start; justify-content: center;
+    padding-top: 80px;
+  }
+  .modal-overlay.open { display: flex; }
+  .search-modal {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 12px; width: 640px; max-width: 90vw;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  .search-modal-input-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+  }
+  .search-modal-input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-size: 16px; font-family: var(--body);
+  }
+  .search-modal-input::placeholder { color: var(--text3); }
+  .search-filters { display: flex; gap: 6px; padding: 12px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .search-filter-btn {
+    padding: 4px 10px; border-radius: 6px; font-size: 11px; font-family: var(--mono);
+    cursor: pointer; border: 1px solid var(--border);
+    color: var(--text3); background: none; transition: all 0.15s;
+  }
+  .search-filter-btn.active { border-color: var(--accent); color: var(--accent2); background: rgba(59,130,246,0.1); }
+  .search-results { max-height: 400px; overflow-y: auto; }
+  .search-result {
+    padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: background 0.1s; border-bottom: 1px solid rgba(30,45,74,0.3);
+  }
+  .search-result:hover { background: var(--surface2); }
+  .search-result-icon {
+    width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .search-result-main { flex: 1; min-width: 0; }
+  .search-result-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .search-result-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .search-result-type { font-size: 10px; font-family: var(--mono); color: var(--text3); }
+  .search-empty { padding: 40px 20px; text-align: center; color: var(--text3); font-size: 13px; }
+  .search-kb { padding: 10px 20px; border-top: 1px solid var(--border); display: flex; gap: 16px; font-size: 11px; color: var(--text3); font-family: var(--mono); }
+  .kb { background: var(--bg2); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-wrap { background: var(--bg2); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 4px; background: var(--accent); }
+
+  /* ===== DIVIDER ===== */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ===== PROTEIN PAGE ===== */
+  .protein-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .mol-viewer {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; min-height: 320px;
+  }
+  .mol-placeholder {
+    text-align: center; color: var(--text3);
+    font-family: var(--mono); font-size: 11px;
+  }
+  .heatmap-cell {
+    display: inline-block; width: 14px; height: 14px; border-radius: 2px;
+    margin: 1px; vertical-align: middle;
+  }
+
+  /* ===== SITE TRAJECTORY PAGE ===== */
+  .traj-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(30,45,74,0.4); }
+  .traj-pos { font-family: var(--mono); font-size: 12px; color: var(--accent2); width: 70px; flex-shrink: 0; }
+  .traj-host { font-size: 11px; color: var(--text3); width: 70px; flex-shrink: 0; }
+  .traj-timeline { flex: 1; display: flex; gap: 3px; align-items: center; }
+  .traj-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    flex-shrink: 0; position: relative;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .traj-dot-empty { background: var(--bg3); border: 1px solid var(--border2); }
+  .traj-dot-A { background: #FF4500; }
+  .traj-dot-C { background: #1E90FF; }
+  .traj-dot-G { background: #32CD32; }
+  .traj-dot-T { background: #FFB347; }
+  /* 两个碱基的分色圆圈（使用渐变） */
+  .traj-dot-AC { background: linear-gradient(90deg, #FF4500 50%, #1E90FF 50%); }
+  .traj-dot-AG { background: linear-gradient(90deg, #FF4500 50%, #32CD32 50%); }
+  .traj-dot-AT { background: linear-gradient(90deg, #FF4500 50%, #FFB347 50%); }
+  .traj-dot-CG { background: linear-gradient(90deg, #1E90FF 50%, #32CD32 50%); }
+  .traj-dot-CT { background: linear-gradient(90deg, #1E90FF 50%, #FFB347 50%); }
+  .traj-dot-GT { background: linear-gradient(90deg, #32CD32 50%, #FFB347 50%); }
+  .traj-dot-GA { background: linear-gradient(90deg, #32CD32 50%, #FF4500 50%); }
+  .traj-dot-TA { background: linear-gradient(90deg, #FFB347 50%, #FF4500 50%); }
+  .traj-dot-TG { background: linear-gradient(90deg, #FFB347 50%, #32CD32 50%); }
+  .traj-dot-TC { background: linear-gradient(90deg, #FFB347 50%, #1E90FF 50%); }
+  .traj-dot-CA { background: linear-gradient(90deg, #1E90FF 50%, #FF4500 50%); }
+  .traj-dot-GC { background: linear-gradient(90deg, #32CD32 50%, #1E90FF 50%); }
+  .traj-dot-GTA { background: #32CD32; }
+  .traj-dot-CGT { background: #1E90FF; }
+
+  /* ===== ABOUT PAGE ===== */
+  .flow-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px; margin-bottom: 24px;
+    display: flex; gap: 0; align-items: center; justify-content: center; flex-wrap: wrap;
+  }
+  .flow-step {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 16px 20px; min-width: 120px; text-align: center;
+  }
+  .flow-icon {
+    width: 48px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 4px;
+  }
+  .flow-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .flow-desc { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+  .flow-arrow { color: var(--text3); font-size: 20px; padding: 0 4px; }
+
+  /* ===== DOWNLOAD ===== */
+  .dl-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    display: flex; align-items: center; gap: 16px; cursor: pointer;
+    transition: all 0.15s; margin-bottom: 10px;
+  }
+  .dl-card:hover { border-color: var(--accent); background: var(--surface2); }
+  .dl-icon { font-size: 24px; flex-shrink: 0; }
+  .dl-meta { flex: 1; }
+  .dl-name { font-size: 14px; font-weight: 500; }
+  .dl-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .dl-size { font-family: var(--mono); font-size: 11px; color: var(--text3); flex-shrink: 0; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .hero-title { font-size: 36px; }
+    .protein-grid { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr !important; }
+    nav { padding: 0 16px; }
+    .nav-search { width: 180px; }
+    .page { padding: 20px 16px; }
+  }
+  @media (max-width: 600px) {
+    .source-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ===== ANIMATIONS ===== */
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ===== MISC ===== */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .gap-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .label { font-family: var(--mono); font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .value { font-size: 13px; color: var(--text); }
+  hr.subtle { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+  .empty-state {
+    padding: 48px; text-align: center; color: var(--text3);
+    font-family: var(--mono); font-size: 12px;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<!-- 全局检索 Modal -->
+<div class="modal-overlay" id="searchModal" onclick="if(event.target===this)closeSearch()">
+  <div class="search-modal">
+    <div class="search-modal-input-row">
+      <span style="color:var(--text3);font-size:16px;">⌕</span>
+      <input class="search-modal-input" id="searchInput" placeholder="搜索基因名、功能、数据源…" oninput="runGlobalSearch(this.value)">
+      <span style="color:var(--text3);font-size:11px;font-family:var(--mono);cursor:pointer;" onclick="closeSearch()">ESC</span>
+    </div>
+    <div class="search-filters">
+      <button class="search-filter-btn active" onclick="toggleFilter(this,'all')">全部</button>
+      <button class="search-filter-btn" onclick="toggleFilter(this,'gene')">基因 Gene</button>
+      <button class="search-filter-btn" onclick="toggleFilter(this,'source')">数据源 Source</button>
+      <button class="search-filter-btn" onclick="toggleFilter(this,'site')">位点 Site</button>
+    </div>
+    <div class="search-results" id="searchResults">
+      <div class="search-empty">输入关键词开始搜索</div>
+    </div>
+    <div class="search-kb">
+      <span><span class="kb">↑↓</span> 导航</span>
+      <span><span class="kb">↵</span> 选择</span>
+      <span><span class="kb">ESC</span> 关闭</span>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo" onclick="navigate('home')">
+      ★ STAR <span>v1.0</span>
+    </div>
+    <div class="nav-links">
+      <div class="nav-link active" onclick="navigate('home')" data-page="home">首页</div>
+      <div class="nav-link" onclick="navigate('sources')" data-page="sources">数据源</div>
+      <div class="nav-link" onclick="navigate('download')" data-page="download">下载</div>
+      <div class="nav-link" onclick="navigate('about')" data-page="about">关于</div>
+    </div>
+    <div class="nav-search" onclick="openSearch()">
+      <span class="search-icon">⌕</span>
+      <input placeholder="全局搜索 基因 / 功能 / 数据源…" readonly>
+      <span style="color:var(--text3);font-size:10px;font-family:var(--mono);">⌘K</span>
+    </div>
+  </nav>
+
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb" id="breadcrumb">
+    <span class="breadcrumb-item" onclick="navigate('home')">首页</span>
+  </div>
+
+  <!-- ======================== HOME ======================== -->
+  <div class="page active fade-in" id="page-home">
+    <div style="max-width:1200px;margin:0 auto">
+      <div class="hero">
+        <div class="hero-eyebrow">
+            Spaceborne-microbial Temporal Adaptation and Response database
+        </div>
+        <div class="hero-title">
+          <span class="hl">空间站</span>微生物<br>变异轨迹
+        </div>
+        <div class="hero-desc">
+          STAR 整合了中国及国际空间站环境、宇航员皮肤、口腔、鼻咽、肠道的宏基因组时序数据，
+          并提供动态解析、单碱基变异频率追踪及蛋白结构域稳定性预测。
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary btn-lg" onclick="navigate('sources')">浏览数据源</button>
+          <button class="btn btn-ghost btn-lg" onclick="openSearch()">全局搜索</button>
+        </div>
+      </div>
+
+      <!-- Stats Row -->
+      <div class="stats-row">
+        <div class="stat-card stat-blue">
+          <div class="stat-label">数据源</div>
+          <div class="stat-value" id="stat-projects">-</div>
+          <div class="stat-sub">Projects</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-label">样本总量</div>
+          <div class="stat-value" id="stat-samples">-</div>
+          <div class="stat-sub">Samples</div>
+        </div>
+        <div class="stat-card stat-amber">
+          <div class="stat-label">基因数量</div>
+          <div class="stat-value" id="stat-genes">-</div>
+          <div class="stat-sub">Genes</div>
+        </div>
+        <div class="stat-card stat-purple">
+          <div class="stat-label">采集时间点</div>
+          <div class="stat-value" id="stat-times">-</div>
+          <div class="stat-sub">Time Points</div>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="section-title" style="margin-bottom:8px">数据源分类</div>
+      <div class="source-grid" id="source-grid-container"></div>
+    </div>
+  </div>
+
+  <!-- ======================== SOURCES LIST ======================== -->
+  <div class="page fade-in" id="page-sources">
+    <div class="section-title">所有数据源</div>
+    <div class="section-sub">选择一个数据源查看其详细时间、样本分布、基因表达与基因变异情况</div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <div class="table-toolbar-title">数据源列表</div>
+        <input class="search-input" placeholder="过滤…" oninput="filterTable('sources-table',this.value)">
+        <button class="btn btn-ghost btn-sm" onclick="downloadTableCSV('sources-table','sources.csv')">⬇ 下载 CSV</button>
+      </div>
+      <table id="sources-table">
+        <thead><tr>
+          <th>Project ID</th><th>描述</th><th>类型</th><th>Samples</th><th>Genes</th><th>Times</th><th>操作</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ======================== SOURCE DETAIL ======================== -->
+  <div class="page fade-in" id="page-source">
+    <div class="source-header" id="source-header-content"></div>
+    <div class="source-tabs" id="source-tabs">
+      <div class="source-tab active" onclick="switchSourceTab('overview',this)">概览</div>
+      <div class="source-tab" onclick="switchSourceTab('gene',this)">基因列表</div>
+      <div class="source-tab" onclick="switchSourceTab('function',this)">功能分布</div>
+    </div>
+    
+    <!-- Overview -->
+    <div id="source-tab-overview">
+      <div class="stats-row" id="source-stats-row" style="grid-template-columns:repeat(5,1fr)"></div>
+      
+      <!-- 左右分栏布局：左侧放置时间分布，右侧放置自适应元数据卡片 -->
+      <div class="two-col" style="align-items: start; margin-top: 24px;">
+        <div class="card">
+          <div class="label">collect time</div>
+          <div id="batch-bars" style="margin-top:12px"></div>
+        </div>
+        <div id="dynamic-metadata-cards" style="display: flex; flex-direction: column; gap: 16px;"></div>
+      </div>
+    </div>
+
+    <!-- Genes -->
+    <div id="source-tab-gene" style="display:none">
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="table-toolbar-title">基因汇总列表</div>
+          <input class="search-input" placeholder="搜索基因 ID/描述…" oninput="loadGeneTableData(this.value)">
+          <button class="btn btn-ghost btn-sm" onclick="downloadTableCSV('gene-table','genes.csv')">⬇ CSV</button>
+        </div>
+        <table id="gene-table">
+          <thead><tr>
+            <th data-col-name="gene_id" style="width: 140px;">Gene ID</th>
+            <th data-col-name="gene_length" style="width: 110px;">Length (bp)</th>
+            <th data-col-name="callable_sites" style="width: 120px;">Callable Sites</th>
+            <th data-col-name="variant_sites" style="width: 110px;">Variant Sites</th>
+            <th data-col-name="mutation_density" style="width: 150px;">Mutation Density</th>
+            <th data-col-name="ko" style="width: 100px;">KO</th>
+            <th data-col-name="l1" style="width: 150px;">L1</th>
+            <th data-col-name="l2" style="width: 150px;">L2</th>
+            <th data-col-name="description" style="width: 250px;">Description</th>
+            <th data-col-name="is_enzyme" style="width: 90px;">Enzyme</th>
+            <th style="width: 80px;">操作</th>
+          </tr></thead>
+          <tbody id="gene-table-body"></tbody>
+        </table>
+        <div class="pagination"><span id="gene-page-info"></span><div class="page-btns" id="gene-page-btns"></div></div>
+      </div>
+    </div>
+
+    <!-- 功能分布 -->
+    <div id="source-tab-function" style="display:none">
+      <div class="two-col" style="grid-template-columns: 340px 1fr; align-items: start;">
+        <!-- Left Side: Interactive 4-level Tree (加滚轮，和上面卡片右端对齐) -->
+        <div class="card" style="max-height: 550px; overflow-y: auto; padding: 16px; border: 1px solid var(--border);" id="functional-tree-container">
+          <div class="label" style="margin-bottom: 12px;">KEGG 功能目录 (仅包含有变异基因)</div>
+          <div id="functional-tree" style="font-size: 13px; line-height: 1.8;"></div>
+        </div>
+        
+        <!-- Right Side: Gene List for the Selected Function (加滚轮，和左侧对齐) -->
+        <div class="card" style="max-height: 550px; overflow-y: auto; padding: 20px;">
+          <div class="label" id="selected-function-label" style="margin-bottom: 12px; color: var(--accent2);">请在左侧目录选择功能节点查看基因列表</div>
+          <div class="table-wrap">
+            <table id="function-gene-table">
+              <thead><tr>
+                <th style="width: 140px;">Gene ID</th>
+                <th style="width: 110px;">Length (bp)</th>
+                <th style="width: 120px;">Callable Sites</th>
+                <th style="width: 110px;">Variant Sites</th>
+                <th style="width: 150px;">Mutation Density</th>
+                <th style="width: 100px;">KO</th>
+                <th style="width: 150px;">L1</th>
+                <th style="width: 150px;">L2</th>
+                <th style="width: 250px;">Description</th>
+                <th style="width: 90px;">Enzyme</th>
+                <th style="width: 80px;">操作</th>
+              </tr></thead>
+              <tbody id="function-gene-table-body">
+                <tr><td colspan="11" style="text-align:center;color:var(--text3);padding:24px;">暂无数据，请选择分类</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== GENE DETAIL ======================== -->
+  <div class="page fade-in" id="page-gene">
+    <div class="two-col" style="margin-bottom:24px">
+      <div class="card">
+        <div class="label">Gene ID</div><div class="value" id="gene-id-display" style="font-family:var(--mono);font-size:18px;color:var(--accent2)">-</div>
+        <hr class="subtle">
+        <div class="label">Description</div><div class="value" id="gene-desc-display" style="margin-bottom:8px">-</div>
+        <hr class="subtle">
+        <div class="label" style="color: var(--accent2); margin-bottom: 8px;">KEGG 功能分类</div>
+        <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-family: var(--mono); color: var(--text2);">
+          <div><span style="color: var(--text3)">L1:</span> <span id="gene-l1-display">-</span></div>
+          <div><span style="color: var(--text3)">L2:</span> <span id="gene-l2-display">-</span></div>
+          <div><span style="color: var(--text3)">L3:</span> <span id="gene-l3-display">-</span></div>
+          <div><span style="color: var(--text3)">KO:</span> <span id="gene-ko-display">-</span></div>
+        </div>
+      </div>
+      <div class="card-grid card-grid-2" style="gap:10px">
+        <div class="stat-card stat-blue"><div class="stat-label">Gene Length</div><div class="stat-value" id="gene-len-display">—</div><div class="stat-sub">bp</div></div>
+        <div class="stat-card stat-green"><div class="stat-label">Callable Sites</div><div class="stat-value" id="gene-callable-display">—</div></div>
+        <div class="stat-card stat-amber"><div class="stat-label">Variant Sites</div><div class="stat-value" id="gene-variant-display">—</div></div>
+        <div class="stat-card stat-purple"><div class="stat-label">Mutation Density</div><div class="stat-value" id="gene-density-display">—</div><div class="stat-sub">per kb</div></div>
+      </div>
+    </div>
+    <div class="source-tabs">
+      <div class="source-tab active" onclick="switchGeneTab('sites',this)">变异位点</div>
+      <div class="source-tab" onclick="switchGeneTab('protein',this)">蛋白结构</div>
+    </div>
+    
+    <!-- Sites Trajectory -->
+    <div id="gene-tab-sites">
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <div class="table-toolbar-title">变异位点分析</div>
+          <input class="search-input" placeholder="搜索位点/Contig…" oninput="loadVariantSitesData(currentGene, this.value)">
+          <button class="btn btn-ghost btn-sm" onclick="downloadTableCSV('site-table','sites.csv')">⬇ CSV</button>
+        </div>
+        <table id="site-table">
+          <thead>
+            <tr>
+              <th data-col-name="pos" style="width: 100px;">Pos</th>
+              <th data-col-name="site" style="width: 160px;">Site</th>
+              <th data-col-name="contig" style="width: 160px;">Contig</th>
+              <th data-col-name="host" style="width: 100px;">Host</th>
+              <th data-col-name="feature_type" style="width: 100px;">Feature</th>
+              <th data-col-name="trajectory" style="width: 150px;">Trajectory</th>
+              <th data-col-name="base_allele" style="width: 100px;">Base Allele</th>
+              <th data-col-name="variant_alleles" style="width: 120px;">Variant Alleles</th>
+              <th data-col-name="n_observed" style="width: 100px;">n_observed</th>
+              <th data-col-name="prop_variant" style="width: 110px;">Prop Variant</th>
+              <th data-col-name="max_variant_run" style="width: 100px;">Max Run</th>
+              <th data-col-name="has_mixed_alleles" style="width: 110px;">Mixed Alleles</th>
+              <th data-col-name="accumulation_score" style="width: 110px;">Accum. Score</th>
+              <th data-col-name="aa_change" style="width: 120px;">AA Change</th>
+              <th data-col-name="mutation_type" style="width: 130px;">Mutation Type</th>
+              <th style="width: 80px;">操作</th>
+            </tr>
+            <tr class="filter-row" id="site-filter-row" style="background:var(--bg3);border-bottom:2px solid var(--border)">
+              <td><input type="text" class="col-filter" data-col="0" placeholder="搜索 Pos..." style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--bg2);color:var(--text)"></td>
+              <td><input type="text" class="col-filter" data-col="1" placeholder="Site..." style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--bg2);color:var(--text)"></td>
+              <td><input type="text" class="col-filter" data-col="2" placeholder="Contig..." style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--bg2);color:var(--text)"></td>
+              <td><input type="text" class="col-filter" data-col="3" placeholder="Host..." style="width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--bg2);color:var(--text)"></td>
+              <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            </tr>
+          </thead>
+          <tbody id="site-table-body"></tbody>
+        </table>
+        <div class="pagination"><span id="site-page-info"></span><div class="page-btns" id="site-page-btns"></div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="label" style="margin-bottom:12px">变异时空轨迹可视化 (所有位点)</div>
+        <div id="traj-visual"></div>
+      </div>
+    </div>
+
+    <!-- Protein sub-tab -->
+    <div id="gene-tab-protein" style="display:none">
+      <div class="protein-grid">
+        <div>
+          <div class="mol-viewer">
+            <div class="mol-placeholder">
+              <div style="font-size:32px;margin-bottom:12px">⬡</div>
+              <div>AlphaFold 结构模型</div>
+              <div style="margin-top:6px;color:var(--text3)" id="pdb-status-text">无对应 PDB 文件</div>
+              <div style="margin-top:16px">
+                <div id="plddt-bar" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;padding:0 20px"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div class="label">pLDDT 评分统计</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+              <div><div class="stat-label">Very High (>90)</div><div style="color:var(--accent2);font-family:var(--mono);font-size:16px" id="plddt-vh">—</div></div>
+              <div><div class="stat-label">High (70-90)</div><div style="color:var(--green);font-family:var(--mono);font-size:16px" id="plddt-h">—</div></div>
+              <div><div class="stat-label">Low (50-70)</div><div style="color:var(--amber);font-family:var(--mono);font-size:16px" id="plddt-l">—</div></div>
+              <div><div class="stat-label">Very Low (&lt;50)</div><div style="color:var(--red);font-family:var(--mono);font-size:16px" id="plddt-vl">—</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="label" style="margin-bottom:10px">保守性剖面热图</div>
+            <div id="conservation-heatmap"></div>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="label" style="margin-bottom:10px">结构域预测</div>
+            <div id="domain-info"></div>
+          </div>
+          <div class="card">
+            <div class="label" style="margin-bottom:10px">FoldX突变自由能预测 (ΔΔG)</div>
+            <div id="ddg-table"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== DOWNLOAD ======================== -->
+  <div class="page fade-in" id="page-download">
+    <div class="section-title">下载中心</div>
+    <div class="section-sub">所有数据文件均以 TSV/CSV 格式提供，放置于 data/raw/ 目录</div>
+    <div style="max-width:800px">
+      <div class="label" style="margin-bottom:12px">全局主表</div>
+      <div class="dl-card"><div class="dl-icon">📊</div><div class="dl-meta"><div class="dl-name">metadata.xlsx</div><div class="dl-desc">所有项目的样本配置与时序元数据表</div></div><div class="dl-size">自动适配</div><button class="btn btn-primary btn-sm" style="margin-left:8px">下载</button></div>
+      <div class="divider"></div>
+      <div class="label" style="margin-bottom:12px">按数据源下载基因与突变轨迹</div>
+      <div id="per-source-downloads"></div>
+    </div>
+  </div>
+
+  <!-- ======================== ABOUT ======================== -->
+  <div class="page fade-in" id="page-about">
+    <div class="section-title">关于 STAR</div>
+    <div class="section-sub">Space Transcriptome & Resistome — 空间站微生物基因组变异追踪平台</div>
+    <div class="card" style="margin-bottom:24px; text-align: center;">
+      <div class="label" style="margin-bottom:16px; text-align: left;">分析流程图 (STAR Pipeline)</div>
+      <!-- 升级：替换为 pipeline.png 图像渲染，并限制最大宽度 -->
+      <div style="background: rgba(0,0,0,0.15); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border);">
+        <img src="/static/images/pipeline.png" alt="STAR Pipeline" style="max-width: 100%; height: auto; border-radius: 4px; display: block; margin: 0 auto;">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- index.html 中 script 标签的内容替换如下 -->
+<script>
+// ===== STATE =====
+let currentSource = 'CSS';
+let currentGene = null;
+let currentPage = 'home';
+let genePage = 1, samplePage = 1, sitePage = 1;
+const PAGE_SIZE = 15;
+let activeSearchFilter = 'all';
+
+// 全局排序变量 (用于数据库级全库跨页排序)
+let geneSortCol = 'gene_id';
+let geneSortDir = 'asc';
+let siteSortCol = 'pos';
+let siteSortDir = 'asc';
+
+// ===== STARFIELD BG BACKGROUND =====
+(function() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  for (let i = 0; i < 150; i++) {
+    stars.push({
+      x: Math.random(), y: Math.random(),
+      r: Math.random() * 1.2,
+      op: Math.random(),
+      speed: 0.005 + Math.random() * 0.02,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+  let t = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    t += 0.01;
+    stars.forEach(s => {
+      const op = (Math.sin(t * s.speed * 60 + s.phase) + 1) / 2 * 0.6;
+      ctx.beginPath();
+      ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(255,255,255,${op})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== ROUTER NAVIGATION =====
+function navigate(page, param) {
+  const pages = document.querySelectorAll('.page');
+  pages.forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const el = document.querySelector(`[data-page="${page}"]`);
+  if (el) el.classList.add('active');
+
+  currentPage = page;
+  let bc = [['首页','home']];
+
+  if (page === 'home') {
+    document.getElementById('page-home').classList.add('active');
+    document.querySelector('[data-page="home"]').classList.add('active');
+    loadDashboardStats();
+  } else if (page === 'sources') {
+    document.getElementById('page-sources').classList.add('active');
+    document.querySelector('[data-page="sources"]').classList.add('active');
+    loadProjectsList();
+    bc.push(['数据源','sources']);
+  } else if (page === 'source') {
+    currentSource = param || 'CSS';
+    document.getElementById('page-source').classList.add('active');
+    document.querySelector('[data-page="sources"]').classList.add('active');
+    loadSourceDetail(currentSource);
+    bc.push(['数据源','sources']);
+    bc.push([currentSource, 'source', currentSource]);
+  } else if (page === 'gene') {
+    currentGene = param;
+    document.getElementById('page-gene').classList.add('active');
+    document.querySelector('[data-page="sources"]').classList.add('active');
+    loadGeneDetail(param);
+    bc.push(['数据源','sources']);
+    bc.push([currentSource,'source',currentSource]);
+    bc.push(['基因 '+param,'gene',param]);
+  } else if (page === 'download') {
+    document.getElementById('page-download').classList.add('active');
+    document.querySelector('[data-page="download"]').classList.add('active');
+    loadDownloadCenter();
+    bc.push(['下载中心','download']);
+  } else if (page === 'about') {
+    document.getElementById('page-about').classList.add('active');
+    document.querySelector('[data-page="about"]').classList.add('active');
+    bc.push(['关于','about']);
+  }
+
+  renderBreadcrumb(bc);
+  window.scrollTo(0,0);
+}
+
+function renderBreadcrumb(items) {
+  const el = document.getElementById('breadcrumb');
+  el.innerHTML = items.map((item, i) => {
+    const isLast = i === items.length - 1;
+    const sep = i > 0 ? '<span class="breadcrumb-sep">›</span>' : '';
+    const fn = item[1] === 'source' ? `navigate('source','${item[2]}')` :
+               item[1] === 'gene'   ? `navigate('gene','${item[2]}')` :
+               `navigate('${item[1]}')`;
+    return sep + `<span class="breadcrumb-item ${isLast?'current':''}" onclick="${isLast?'':fn}">${item[0]}</span>`;
+  }).join('');
+}
+
+// ===== API CALLS =====
+
+// 1. 首页统计载入
+async function loadDashboardStats() {
+  try {
+    const res = await fetch('/api/stats/');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const stats = await res.json();
+    document.getElementById('stat-projects').textContent = stats.projects;
+    document.getElementById('stat-samples').textContent = stats.samples.toLocaleString();
+    document.getElementById('stat-genes').textContent = stats.genes.toLocaleString();
+    document.getElementById('stat-times').textContent = stats.times;
+    loadHomeSourceCards();
+  } catch (err) {
+    console.error("无法加载大盘统计数据", err);
+    document.getElementById('stat-projects').textContent = '?';
+  }
+}
+
+// 2. 首页分类卡片渲染
+async function loadHomeSourceCards() {
+  try {
+    const res = await fetch('/api/projects/');
+    const projects = await res.json();
+    const container = document.getElementById('source-grid-container');
+    container.innerHTML = projects.map(p => `
+      <div class="source-card" style="--card-accent:${p.color}" onclick="navigate('source','${p.project_id}')">
+        <div class="source-card-header">
+          <div>
+            <div class="source-card-id">${p.project_id}</div>
+            <div class="source-card-name">${p.description}</div>
+          </div>
+          <span class="source-card-type">${p.group}</span>
+        </div>
+        <div class="source-card-stats">
+          <div class="sc-stat"><span class="v">${p.samples_count}</span><span class="l">Samples</span></div>
+          <div class="sc-stat"><span class="v">${p.genes_count.toLocaleString()}</span><span class="l">Genes</span></div>
+          <div class="sc-stat"><span class="v">${p.times_count}</span><span class="l">Times</span></div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    console.error("加载数据源卡片失败", err);
+  }
+}
+
+// 3. 所有数据源表格页面列表
+async function loadProjectsList() {
+  try {
+    const res = await fetch('/api/projects/');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const projects = await res.json();
+    const tbody = document.querySelector('#sources-table tbody');
+    tbody.innerHTML = projects.map(p => `
+      <tr>
+        <td class="link" onclick="navigate('source','${p.project_id}')" title="${p.project_id}">${p.project_id}</td>
+        <td title="${p.description}">${p.description}</td>
+        <td><span class="badge badge-blue">${p.group}</span></td>
+        <td>${p.samples_count}</td>
+        <td>${p.genes_count.toLocaleString()}</td>
+        <td>${p.times_count}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="navigate('source','${p.project_id}')">查看 →</button></td>
+      </tr>
+    `).join('');
+    setTimeout(() => initTableSorting('sources-table'), 50);
+  } catch (err) {
+    console.error("加载数据源表失败", err);
+    document.querySelector('#sources-table tbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3)">加载失败</td></tr>';
+  }
+}
+
+// 4. 数据源详情明细页
+async function loadSourceDetail(srcId) {
+  try {
+    const res = await fetch(`/api/projects/${srcId}/`);
+    const data = await res.json();
+    
+    document.getElementById('source-header-content').innerHTML = `
+      <div class="source-icon">${data.icon}</div>
+      <div class="source-meta">
+        <div class="source-meta-id">PROJECT / ${data.project_id}</div>
+        <div class="source-meta-name" title="${data.description}">${data.description}</div>
+        <div class="source-meta-desc">类型: ${data.group} &nbsp;·&nbsp; 样本量: ${data.total_samples} &nbsp;·&nbsp; 时间点数: ${data.total_times}</div>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-ghost btn-sm" title="下载元数据">
+          <span style="font-size:14px">📥</span>
+          <span style="font-size:11px">Metadata</span>
+        </button>
+      </div>
+    `;
+
+    // 动态确定第五张统计卡片的内容与标题（如果具有 site 则统计 site 数量；若仅具备 host 则统计 host 数量）
+    let fifthCardHtml = '';
+    if (data.has_sites) {
+      fifthCardHtml = `<div class="stat-card stat-cyan"><div class="stat-label">Sites</div><div class="stat-value">${data.sites ? data.sites.length : 0}</div></div>`;
+    } else if (data.has_hosts) {
+      fifthCardHtml = `<div class="stat-card stat-cyan"><div class="stat-label">Hosts</div><div class="stat-value">${data.hosts ? data.hosts.length : 0}</div></div>`;
+    } else {
+      fifthCardHtml = `<div class="stat-card stat-cyan"><div class="stat-label">Sites</div><div class="stat-value">0</div></div>`;
+    }
+
+    document.getElementById('source-stats-row').innerHTML = `
+      <div class="stat-card stat-blue"><div class="stat-label">Samples</div><div class="stat-value">${data.total_samples}</div></div>
+      <div class="stat-card stat-green"><div class="stat-label">Genes</div><div class="stat-value">${data.total_genes.toLocaleString()}</div></div>
+      <div class="stat-card stat-amber"><div class="stat-label">Times</div><div class="stat-value">${data.total_times}</div></div>
+      ${fifthCardHtml}
+    `;
+
+    // 时间批次渲染 (优化了宽度配比与最大拉伸宽度)
+    let batchHtml = '';
+    data.batches.forEach(b => {
+      const pct = Math.round((b.count / data.total_samples) * 100);
+      batchHtml += `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:12px;max-width:600px">
+          <span style="font-family:var(--mono);color:var(--text2);width:120px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${b.collect_time}">${b.collect_time}</span>
+          <div class="progress-wrap" style="flex:1;max-width:320px;background:var(--bg3)"><div class="progress-bar" style="width:${pct}%;background:${data.color}"></div></div>
+          <span style="font-family:var(--mono);color:var(--text3);width:40px;text-align:right">${b.count}</span>
+        </div>`;
+    });
+    document.getElementById('batch-bars').innerHTML = batchHtml || '<div class="empty-state">没有有效的时间分布数据</div>';
+
+    // 弹性属性布局生成：根据后端扫描出的元数据字段，自适应渲染面板
+    let dynHtml = '';
+
+    // 1. 若此数据源包含 collect_site 属性
+    if (data.has_sites && data.sites && data.sites.length > 0) {
+      let siteBars = '';
+      data.sites.forEach(s => {
+        const pct = Math.round((s.count / data.total_samples) * 100);
+        siteBars += `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:12px;max-width:600px">
+            <span style="color:var(--text2);width:120px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${s.collect_site || 'Unknown'}">${s.collect_site || 'Unknown'}</span>
+            <div class="progress-wrap" style="flex:1;max-width:320px;background:var(--bg3)"><div class="progress-bar" style="width:${pct}%;background:${data.color}"></div></div>
+            <span style="font-family:var(--mono);color:var(--text3);width:40px;text-align:right">${s.count}</span>
+          </div>`;
+      });
+      dynHtml += `
+        <div class="card">
+          <div class="label" style="margin-bottom:12px">collect site</div>
+          <div>${siteBars}</div>
+        </div>`;
+    }
+
+    // 2. 若此数据源包含 host 属性
+    if (data.has_hosts && data.hosts && data.hosts.length > 0) {
+      let hostBars = '';
+      data.hosts.forEach(h => {
+        const pct = Math.round((h.count / data.total_samples) * 100);
+        
+        // 动态判定宿主性别并映射其专属色彩
+        const sex = (h.host_sex || '').trim().toLowerCase();
+        let sexColor = '#64748b'; // 缺省：未知性别（灰色）
+        let sexLabel = 'Unknown';
+        
+        if (sex === 'f' || sex === 'female' || sex === '女') {
+          sexColor = '#ec4899'; // 女性 (粉色)
+          sexLabel = 'Female';
+        } else if (sex === 'm' || sex === 'male' || sex === '男') {
+          sexColor = '#3b82f6'; // 男性 (蓝色)
+          sexLabel = 'Male';
+        }
+
+        hostBars += `
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;font-size:12px;max-width:600px">
+            <span style="color:var(--text2);width:120px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Host: ${h.host || 'Unknown'} (${sexLabel})">
+              ${h.host || 'Unknown'} 
+              <span style="font-size:10px;color:var(--text3);opacity:0.8">(${sexLabel[0]})</span>
+            </span>
+            <div class="progress-wrap" style="flex:1;max-width:320px;background:var(--bg3)">
+              <div class="progress-bar" style="width:${pct}%;background:${sexColor}"></div>
+            </div>
+            <span style="font-family:var(--mono);color:var(--text3);width:40px;text-align:right">${h.count}</span>
+          </div>`;
+      });
+
+      // 增加直观的性别图例
+      const legend = `
+        <div style="display:flex;gap:16px;margin-bottom:16px;font-size:11px;color:var(--text3)">
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b82f6;margin-right:6px;vertical-align:middle"></span>male</span>
+          <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ec4899;margin-right:6px;vertical-align:middle"></span>female</span>
+        </div>`;
+
+      dynHtml += `
+        <div class="card">
+          <div class="label" style="margin-bottom:12px">host</div>
+          ${legend}
+          <div>${hostBars}</div>
+        </div>`;
+    }
+
+    const cardContainer = document.getElementById('dynamic-metadata-cards');
+    cardContainer.innerHTML = dynHtml || '<div class="empty-state">无host数据</div>';
+
+    genePage = 1;
+    loadGeneTableData();
+
+    // 强制调用 switchSourceTab 展现概览子标签
+    switchSourceTab('overview', document.querySelector('#source-tabs .source-tab'));
+  } catch (err) {
+    console.error("加载详情页面基础属性失败", err);
+  }
+}
+
+// 5. 异步加载基因子表 (支持全库全局跨页排序)
+async function loadGeneTableData(query = '') {
+  try {
+    const res = await fetch(`/api/projects/${currentSource}/genes/?page=${genePage}&q=${query}&sort_col=${geneSortCol}&sort_dir=${geneSortDir}`);
+    const data = await res.json();
+    
+    document.getElementById('gene-table-body').innerHTML = data.results.map(g => `
+      <tr>
+        <td class="link" onclick="navigate('gene','${g.gene_id}')" title="${g.gene_id}">${g.gene_id}</td>
+        <td>${g.gene_length.toLocaleString()}</td>
+        <td>${g.callable_sites.toLocaleString()}</td>
+        <td style="color:var(--amber)">${g.variant_sites}</td>
+        <td>${g.mutation_density}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--accent)" title="${g.KO}">${g.KO}</td>
+        <td title="${g.L1}">${g.L1}</td>
+        <td title="${g.L2}">${g.L2}</td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${g.description}">${g.description}</td>
+        <td>${g.is_enzyme?'<span class="badge badge-green">Yes</span>':'<span class="badge badge-gray">No</span>'}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="navigate('gene','${g.gene_id}')">查看 →</button></td>
+      </tr>`).join('');
+
+    renderPaginationControls('gene', data.total, genePage, (p) => {
+      genePage = p;
+      loadGeneTableData(query);
+    });
+    
+    // 初始化排序，以及绑定列宽调节机制
+    setTimeout(() => {
+      initTableSorting('gene-table');
+      makeTableResizable('gene-table');
+    }, 50);
+  } catch (err) {
+    console.error("渲染基因子表出错", err);
+  }
+}
+
+// 5.1 异步加载 4级 功能分类目录树状图
+async function loadFunctionalTree() {
+  const treeEl = document.getElementById('functional-tree');
+  treeEl.innerHTML = '<div style="color:var(--text3);padding:10px;">正在整理功能层级目录...</div>';
+  try {
+    const res = await fetch(`/api/projects/${currentSource}/functional-tree/`);
+    const data = await res.json();
+    if (!data.length) {
+      treeEl.innerHTML = '<div class="empty-state">当前数据源无已注释的突变基因</div>';
+      return;
+    }
+    
+    let html = '<ul style="list-style:none; padding-left:0; margin:0;">';
+    data.forEach((l1, i1) => {
+      const id1 = `tree-node-l1-${i1}`;
+      html += `
+        <li style="margin-bottom: 8px;">
+          <div style="cursor:pointer; font-weight:600; color:var(--text); padding:2px 0;" onclick="toggleTreeNode('${id1}')">
+            📁 ${l1.name} <span style="color:var(--accent); font-size:11px; font-family:var(--mono);">(${l1.count})</span>
+          </div>
+          <ul id="${id1}" style="list-style:none; padding-left:16px; display:none; margin-top:4px;">`;
+          
+      l1.children.forEach((l2, i2) => {
+        const id2 = `${id1}-l2-${i2}`;
+        html += `
+          <li style="margin-bottom: 6px;">
+            <div style="cursor:pointer; color:var(--text2); font-weight:500;" onclick="toggleTreeNode('${id2}')">
+              📁 ${l2.name} <span style="color:var(--accent2); font-size:11px; font-family:var(--mono);">(${l2.count})</span>
+            </div>
+            <ul id="${id2}" style="list-style:none; padding-left:16px; display:none; margin-top:2px;">`;
+            
+        l2.children.forEach((l3, i3) => {
+          const id3 = `${id2}-l3-${i3}`;
+          html += `
+            <li style="margin-bottom: 4px;">
+              <div style="cursor:pointer; color:var(--text3);" onclick="toggleTreeNode('${id3}')">
+                📁 ${l3.name} <span style="color:var(--accent3); font-size:11px; font-family:var(--mono);">(${l3.count})</span>
+              </div>
+              <ul id="${id3}" style="list-style:none; padding-left:16px; display:none; margin-top:2px;">`;
+              
+          l3.children.forEach(ko => {
+            // 对特殊单引号字符进行规避处理
+            const safeKoName = ko.name.replace(/'/g, "\\'");
+            html += `
+              <li style="margin-bottom: 3px; font-size:12px;">
+                <span class="link" onclick="loadFunctionalGenes('${ko.ko_id}', '${safeKoName}')" style="cursor:pointer; font-family:var(--mono);" title="${ko.name}">
+                  📍 ${ko.name} <span style="color:var(--green); font-size:10px;">(${ko.count})</span>
+                </span>
+              </li>`;
+          });
+          html += '</ul></li>';
+        });
+        html += '</ul></li>';
+      });
+      html += '</ul></li>';
+    });
+    html += '</ul>';
+    treeEl.innerHTML = html;
+  } catch (err) {
+    console.error("加载功能分类目录失败", err);
+    treeEl.innerHTML = '<div style="color:var(--red);padding:10px;">加载层级树失败</div>';
+  }
+}
+
+function toggleTreeNode(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+}
+
+// 5.2 异步拉取特定 KO 节点下存在突变的所有基因列表并展示
+async function loadFunctionalGenes(koId, koName) {
+  document.getElementById('selected-function-label').textContent = `功能节点：${koName}`;
+  const tbody = document.getElementById('function-gene-table-body');
+  tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:24px;">检索基因列表中...</td></tr>';
+  try {
+    const res = await fetch(`/api/projects/${currentSource}/functional-genes/${koId}/`);
+    const data = await res.json();
+    if (!data.results || !data.results.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--text3);padding:24px;">当前功能下暂无突变基因数据</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.results.map(g => `
+      <tr>
+        <td class="link" onclick="navigate('gene','${g.gene_id}')" title="${g.gene_id}">${g.gene_id}</td>
+        <td>${g.gene_length.toLocaleString()}</td>
+        <td>${g.callable_sites.toLocaleString()}</td>
+        <td style="color:var(--amber)">${g.variant_sites}</td>
+        <td>${g.mutation_density}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--accent)" title="${g.KO}">${g.KO}</td>
+        <td title="${g.L1}">${g.L1}</td>
+        <td title="${g.L2}">${g.L2}</td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${g.description}">${g.description}</td>
+        <td>${g.is_enzyme?'<span class="badge badge-green">Yes</span>':'<span class="badge badge-gray">No</span>'}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="navigate('gene','${g.gene_id}')">查看 →</button></td>
+      </tr>`).join('');
+      
+    // 绑定列宽拖拽缩放机制
+    setTimeout(() => {
+      initTableSorting('function-gene-table');
+      makeTableResizable('function-gene-table');
+    }, 50);
+  } catch (err) {
+    console.error("加载功能节点基因数据出错", err);
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--red);padding:24px;">拉取数据失败</td></tr>';
+  }
+}
+
+// 6. 异步加载样本变异子表
+async function loadSampleVariantsData(query = '') {
+  try {
+    const res = await fetch(`/api/projects/${currentSource}/sample-variants/?page=${samplePage}&q=${query}`);
+    const data = await res.json();
+    
+    document.getElementById('sample-table-body').innerHTML = data.results.map(s => `
+      <tr>
+        <td style="font-family:var(--mono);font-size:11px" title="${s.sample}">${s.sample}</td>
+        <td class="link" onclick="navigate('gene','${s.gene_id}')" title="${s.gene_id}">${s.gene_id}</td>
+        <td style="font-family:var(--mono);font-size:11px" title="${s.contig}">${s.contig}</td>
+        <td style="font-family:var(--mono)">${s.pos.toLocaleString()}</td>
+        <td><span class="badge badge-blue">${s.ref}</span></td>
+        <td><span class="badge badge-amber">${s.alt}</span></td>
+        <td>${s.ref_count}</td>
+        <td>${s.alt_count}</td>
+        <td>${s.DP}</td>
+        <td style="color:${+s.VAF>0.3?'var(--red)':+s.VAF>0.1?'var(--amber)':'var(--text2)'}">${s.VAF}</td>
+        <td>${s.is_variant?'<span class="badge badge-green">Yes</span>':'<span class="badge badge-gray">No</span>'}</td>
+        <td style="font-family:var(--mono);font-size:11px" title="${s.collect_time}">${s.collect_time}</td>
+        <td title="${s.host}">${s.host}</td>
+        <td>${s.host_sex}</td>
+        <td title="${s.collect_site}">${s.collect_site}</td>
+      </tr>`).join('');
+
+    renderPaginationControls('sample', data.total, samplePage, (p) => {
+      samplePage = p;
+      loadSampleVariantsData(query);
+    });
+    setTimeout(() => {
+      initTableSorting('sample-table');
+      makeTableResizable('sample-table');
+    }, 50);
+  } catch (err) {
+    console.error("渲染样本突变横截面表出错", err);
+  }
+}
+
+// 7. 基因突变时序分析及 FoldX 页面数据
+async function loadGeneDetail(geneId) {
+  try {
+    const res = await fetch(`/api/genes/${geneId}/`);
+    const gene = await res.json();
+    
+    document.getElementById('gene-id-display').textContent = gene.gene_id;
+    document.getElementById('gene-desc-display').textContent = gene.description;
+    
+    // 渲染四级分类到基因详情卡片上
+    document.getElementById('gene-l1-display').textContent = gene.l1;
+    document.getElementById('gene-l2-display').textContent = gene.l2;
+    document.getElementById('gene-l3-display').textContent = gene.l3;
+    document.getElementById('gene-ko-display').textContent = gene.ko;
+    
+    document.getElementById('gene-len-display').textContent = gene.gene_length.toLocaleString();
+    document.getElementById('gene-callable-display').textContent = gene.callable_sites.toLocaleString();
+    document.getElementById('gene-variant-display').textContent = gene.variant_sites;
+    document.getElementById('gene-density-display').textContent = gene.mutation_density;
+
+    sitePage = 1;
+    loadVariantSitesData(geneId);
+  } catch (err) {
+    console.error("加载基因结构明细数据失败", err);
+  }
+}
+
+// 异步加载基因位点列表 (支持全库全局跨页排序)
+async function loadVariantSitesData(geneId, query = '') {
+  try {
+    const res = await fetch(`/api/genes/${geneId}/variant-sites/?page=${sitePage}&q=${query}&sort_col=${siteSortCol}&sort_dir=${siteSortDir}`);
+    const data = await res.json();
+    
+    document.getElementById('site-table-body').innerHTML = data.results.map(s => `
+      <tr>
+        <td style="font-family:var(--mono);color:var(--accent2)">${s.pos.toLocaleString()}</td>
+        <td style="font-family:var(--mono);font-size:11px" title="${s.site}">${s.site}</td>
+        <td style="font-family:var(--mono);font-size:11px" title="${s.contig}">${s.contig}</td>
+        <td title="${s.host}">${s.host || '—'}</td>
+        <td><span class="badge badge-gray">${s.feature_type}</span></td>
+        <td><span style="font-family:var(--mono);font-size:10px">${s.trajectory}</span></td>
+        <td><span class="badge badge-blue">${s.base_allele}</span></td>
+        <td><span class="badge badge-amber">${s.variant_alleles}</span></td>
+        <td>${s.n_observed}</td>
+        <td>${s.prop_variant.toFixed(2)}</td>
+        <td>${s.max_variant_run}</td>
+        <td>${s.has_mixed_alleles?'<span class="badge badge-amber">Yes</span>':'<span class="badge badge-gray">No</span>'}</td>
+        <td style="font-family:var(--mono);color:var(--purple)">${s.accumulation_score.toFixed(2)}</td>
+        <td style="font-family:var(--mono);color:var(--amber)" title="${s.aa_change}">${s.aa_change || '—'}</td>
+        <td>${s.mutation_type==='nonsynonymous'?`<span class="badge badge-red">${s.mutation_type}</span>`:`<span class="badge badge-gray">${s.mutation_type}</span>`}</td>
+        <td><button class="btn btn-ghost btn-sm">详情</button></td>
+      </tr>`).join('');
+
+    renderPaginationControls('site', data.total, sitePage, (p) => {
+      sitePage = p;
+      loadVariantSitesData(geneId, query);
+    });
+
+    renderTrajVisual(data.results);
+    setTimeout(() => {
+      initTableSorting('site-table');
+      makeTableResizable('site-table');
+    }, 50);
+  } catch (err) {
+    console.error("时空变异分析轨迹渲染失败", err);
+  }
+}
+
+function parseTrajectory(trajStr) {
+  if (!trajStr || trajStr === 'stable') return [];
+  const result = [];
+  const timePoints = trajStr.match(/t(\d+):([^;]*)/g) || [];
+  timePoints.forEach(tp => {
+    const match = tp.match(/t(\d+):([^;]*)/);
+    if (match) {
+      const timeNum = parseInt(match[1]);
+      const allele = match[2].trim() || '';
+      result.push({ time: timeNum, allele: allele });
+    }
+  });
+  return result;
+}
+
+function getDotClassName(allele) {
+  if (!allele) return 'traj-dot-empty';
+  const bases = allele.toUpperCase().split('/').sort().join('');
+  const classMap = {
+    'A': 'traj-dot-A', 'C': 'traj-dot-C', 'G': 'traj-dot-G', 'T': 'traj-dot-T',
+    'AC': 'traj-dot-AC', 'CA': 'traj-dot-CA',
+    'AG': 'traj-dot-AG', 'GA': 'traj-dot-GA',
+    'AT': 'traj-dot-AT', 'TA': 'traj-dot-TA',
+    'CG': 'traj-dot-CG', 'GC': 'traj-dot-GC',
+    'CT': 'traj-dot-CT', 'TC': 'traj-dot-TC',
+    'GT': 'traj-dot-GT', 'TG': 'traj-dot-TG',
+  };
+  return classMap[bases] || 'traj-dot-empty';
+}
+
+function renderTrajVisual(sites) {
+  const html = sites.map(s => {
+    const trajPoints = parseTrajectory(s.trajectory);
+    let dots = '';
+    
+    if (trajPoints.length > 0) {
+      trajPoints.forEach(tp => {
+        const className = getDotClassName(tp.allele);
+        const title = `t${tp.time}:${tp.allele || 'empty'}`;
+        dots += `<div class="traj-dot ${className}" title="${title}"></div>`;
+      });
+    } else {
+      dots = `<div class="traj-dot traj-dot-empty" title="无轨迹数据"></div>`;
+    }
+    
+    return `<div class="traj-row">
+      <div class="traj-pos">pos ${s.pos.toLocaleString()}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text2);width:110px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;" title="${s.site}">site:${s.site}</div>
+      <div class="traj-host">${s.host || '—'}</div>
+      <div class="traj-timeline">${dots}</div>
+      <span class="badge badge-gray" style="font-size:10px;flex-shrink:0">${s.mutation_type}</span>
+    </div>`;
+  }).join('');
+  
+  const legend = `<div style="display:flex;gap:16px;margin-bottom:16px;font-size:11px;color:var(--text3);flex-wrap:wrap">
+    <span><span class="traj-dot traj-dot-empty" style="display:inline-block;margin-right:4px;vertical-align:middle"></span>无数据</span>
+    <span><span class="traj-dot traj-dot-A" style="display:inline-block;margin-right:4px;vertical-align:middle"></span>A</span>
+    <span><span class="traj-dot traj-dot-C" style="display:inline-block;margin-right:4px;vertical-align:middle"></span>C</span>
+    <span><span class="traj-dot traj-dot-G" style="display:inline-block;margin-right:4px;vertical-align:middle"></span>G</span>
+    <span><span class="traj-dot traj-dot-T" style="display:inline-block;margin-right:4px;vertical-align:middle"></span>T</span>
+  </div>`;
+  document.getElementById('traj-visual').innerHTML = legend + html;
+}
+
+function switchGeneTab(tab, el) {
+  document.querySelectorAll('#page-gene .source-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('gene-tab-sites').style.display = tab==='sites'?'block':'none';
+  document.getElementById('gene-tab-protein').style.display = tab==='protein'?'block':'none';
+  if (tab==='protein') loadProteinStructureData(currentGene);
+}
+
+// 解决子标签点击穿透与失能问题：将 switchSourceTab 的选择器作用范围限制在 #source-tabs 容器内
+function switchSourceTab(tab, el) {
+  const tabsContainer = document.getElementById('source-tabs');
+  if (tabsContainer) {
+    tabsContainer.querySelectorAll('.source-tab').forEach(t => t.classList.remove('active'));
+  }
+  if (el) el.classList.add('active');
+  ['overview','gene','function'].forEach(t => {
+    const d = document.getElementById('source-tab-'+t);
+    if (d) d.style.display = t===tab ? 'block' : 'none';
+  });
+  if (tab === 'function') {
+    loadFunctionalTree();
+  }
+}
+
+// 8. FoldX 稳定性渲染
+async function loadProteinStructureData(geneId) {
+  try {
+    const res = await fetch(`/api/genes/${geneId}/protein/`);
+    const ddgs = await res.json();
+    
+    document.getElementById('ddg-table').innerHTML = `
+      <table style="width:100%">
+        <thead><tr><th>Mutation</th><th>Type</th><th>ΔΔG (kcal/mol)</th><th>Stability Effect</th></tr></thead>
+        <tbody>${ddgs.map(d => `<tr>
+          <td style="font-family:var(--mono);color:var(--amber)" title="${d.mutation}">${d.mutation}</td>
+          <td><span class="badge badge-gray">${d.mutation_type}</span></td>
+          <td style="font-family:var(--mono);color:${d.ddg<0?'var(--red)':'var(--green)'}">${d.ddg>0?'+':''}${d.ddg}</td>
+          <td><span class="badge badge-${d.ddg<-1?'red':d.ddg>0.5?'green':'gray'}">${d.stability_effect}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+    
+    document.getElementById('pdb-status-text').textContent = `已载入: data/raw/protein_${geneId}.pdb`;
+
+    const len = 300;
+    let barsHtml = '';
+    for (let i = 0; i < len; i++) {
+      const v = 40 + Math.random()*55 + Math.sin(i/30)*20;
+      const clamped = Math.min(95, Math.max(30, v));
+      const color = clamped>90?'#3b82f6':clamped>70?'#10b981':clamped>50?'#f59e0b':'#ef4444';
+      barsHtml += `<div style="width:2px;height:${Math.round(clamped/2)}px;background:${color};border-radius:1px;flex-shrink:0;opacity:0.85"></div>`;
+    }
+    document.getElementById('plddt-bar').style.cssText = 'display:flex;gap:1px;align-items:flex-end;height:50px;padding:0 20px;flex-wrap:nowrap;overflow:hidden;width:100%';
+    document.getElementById('plddt-bar').innerHTML = barsHtml;
+    document.getElementById('plddt-vh').textContent = '45%';
+    document.getElementById('plddt-h').textContent = '31%';
+    document.getElementById('plddt-l').textContent = '17%';
+    document.getElementById('plddt-vl').textContent = '7%';
+
+    let hmHtml = '';
+    const cols = 40;
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < cols; c++) {
+        const v = Math.random();
+        const alpha = 0.15 + v * 0.85;
+        hmHtml += `<div class="heatmap-cell" style="background:rgba(59,130,246,${alpha.toFixed(2)})" title="Pos ${r*cols+c+1}: ${(v*100).toFixed(1)}%"></div>`;
+      }
+      hmHtml += '<br>';
+    }
+    document.getElementById('conservation-heatmap').innerHTML = hmHtml;
+
+    const domains = [
+      {name:'TM Domain 1', start:12, end:89, color:'var(--accent)'},
+      {name:'Periplasmic Loop', start:90, end:145, color:'var(--green)'},
+      {name:'TM Domain 2', start:146, end:220, color:'var(--accent)'},
+      {name:'Efflux Pore Area', start:221, end:289, color:'var(--purple)'},
+    ];
+    document.getElementById('domain-info').innerHTML = domains.map(d =>
+      `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px">
+        <div style="width:10px;height:10px;border-radius:2px;background:${d.color};flex-shrink:0"></div>
+        <span style="flex:1;color:var(--text2)">${d.name}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${d.start}–${d.end}</span>
+      </div>`
+    ).join('');
+    
+  } catch (err) {
+    console.error("加载折叠结构或突变能量矩阵失败:", err);
+  }
+}
+
+// 9. 下载中心
+async function loadDownloadCenter() {
+  try {
+    const res = await fetch('/api/projects/');
+    const projects = await res.json();
+    const html = projects.map(src =>
+      `<div class="dl-card" style="border-color:var(--border)">
+        <div class="dl-icon">${src.icon || '🛸'}</div>
+        <div class="dl-meta">
+          <div class="dl-name">${src.project_id} — ${src.description || src.project_id}</div>
+          <div class="dl-desc">包含：metadata, gene_summary, sample_variants, variant_sites · ${src.samples_count} 样本 · ${src.genes_count.toLocaleString()} 基因</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="window.location.href='/download/pdb/all/'">⬇ 导出打包</button>
+      </div>`
+    ).join('');
+    document.getElementById('per-source-downloads').innerHTML = html;
+  } catch (err) {
+    console.error("渲染下载中心列表失败:", err);
+  }
+}
+
+// ===== GLOBAL SEARCH SYSTEM =====
+function openSearch() {
+  document.getElementById('searchModal').classList.add('open');
+  setTimeout(() => document.getElementById('searchInput').focus(), 50);
+}
+
+function closeSearch() {
+  document.getElementById('searchModal').classList.remove('open');
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').innerHTML = '<div class="search-empty">输入关键词开始搜索</div>';
+}
+
+function toggleFilter(btn, filter) {
+  document.querySelectorAll('.search-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeSearchFilter = filter;
+  runGlobalSearch(document.getElementById('searchInput').value);
+}
+
+async function runGlobalSearch(q) {
+  if (!q.trim()) {
+    document.getElementById('searchResults').innerHTML = '<div class="search-empty">输入关键词开始搜索</div>';
+    return;
+  }
+  try {
+    const res = await fetch(`/api/search/?q=${q}&type=${activeSearchFilter}`);
+    const results = await res.json();
+    if (!results.length) {
+      document.getElementById('searchResults').innerHTML = '<div class="search-empty">未找到匹配结果</div>';
+      return;
+    }
+    const typeBadge = {source:'badge-blue',gene:'badge-green',site:'badge-amber'};
+    const typeName = {source:'数据源',gene:'基因',site:'位点'};
+    document.getElementById('searchResults').innerHTML = results.map(r => `
+      <div class="search-result" onclick="handleSearchSelect('${r.type}','${r.id}')">
+        <div class="search-result-icon" style="background:var(--surface2)">${r.icon}</div>
+        <div class="search-result-main">
+          <div class="search-result-name">${r.name}</div>
+          <div class="search-result-sub">${r.sub}</div>
+        </div>
+        <span class="badge ${typeBadge[r.type]}">${typeName[r.type]}</span>
+      </div>`).join('');
+  } catch (err) {
+    console.error("执行全局检索时出错:", err);
+  }
+}
+
+function handleSearchSelect(type, id) {
+  closeSearch();
+  if (type === 'source') {
+    navigate('source', id);
+  } else if (type === 'gene') {
+    navigate('gene', id);
+  } else {
+    navigate('sources');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+  if (e.key === 'Escape') closeSearch();
+});
+
+// ===== TABLE PAGINATION & UTILS =====
+function renderPaginationControls(prefix, total, current, cb) {
+  const pages = Math.ceil(total/PAGE_SIZE);
+  document.getElementById(prefix+'-page-info').textContent = `第 ${current} / ${pages || 1} 页，共 ${total} 条`;
+  const btnEl = document.getElementById(prefix+'-page-btns');
+  
+  let html = `<div class="page-btn" style="${current===1?'opacity:.4;pointer-events:none':''}" onclick="window.${prefix}PageJump(${current-1})">‹</div>`;
+  const start = Math.max(1, current-2), end = Math.min(pages, start+4);
+  for (let p = start; p <= end; p++) {
+    html += `<div class="page-btn ${p===current?'active':''}" onclick="window.${prefix}PageJump(${p})">${p}</div>`;
+  }
+  html += `<div class="page-btn" style="${current>=pages?'opacity:.4;pointer-events:none':''}" onclick="window.${prefix}PageJump(${current+1})">›</div>`;
+  btnEl.innerHTML = html;
+
+  window[prefix+'PageJump'] = cb;
+}
+
+function filterTable(tableId, q) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const rows = table.querySelectorAll('tbody tr');
+  const ql = q.toLowerCase();
+  rows.forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(ql) ? '' : 'none';
+  });
+}
+
+function downloadTableCSV(tableId, filename) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const rows = [...table.querySelectorAll('tr')];
+  const csv = rows.map(row =>
+    [...row.querySelectorAll('th,td')]
+      .filter(cell => !cell.querySelector('button'))
+      .map(cell => '"'+cell.textContent.trim().replace(/"/g,'""')+'"')
+      .join(',')
+  ).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download = filename;
+  a.click();
+}
+
+// 定义哪些表格需要激活后端全局排序机制及其对应的请求回调
+const backendSortTables = {
+  'gene-table': (colName, dir) => {
+    geneSortCol = colName;
+    geneSortDir = dir;
+    genePage = 1;
+    loadGeneTableData(document.querySelector('#source-tab-gene .search-input').value);
+  },
+  'site-table': (colName, dir) => {
+    siteSortCol = colName;
+    siteSortDir = dir;
+    sitePage = 1;
+    loadVariantSitesData(currentGene, document.querySelector('#gene-tab-sites .search-input').value);
+  },
+  'function-gene-table': (colName, dir) => {
+    // 兼容可能的多级排序调用
+    initTableSorting('function-gene-table');
+  }
+};
+
+// ===== 列宽拖拽调节机制 (Vanilla JS Column Resizer) =====
+function makeTableResizable(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const headers = table.querySelectorAll('thead tr:first-child th');
+  headers.forEach(col => {
+    // 避开操作列，且防止重复加装
+    if (col.querySelector('.col-resizer') || col.textContent.trim() === '操作') return;
+    
+    // 创建 resizer 边界气泡
+    const resizer = document.createElement('div');
+    resizer.classList.add('col-resizer');
+    col.appendChild(resizer);
+    
+    let startX, startWidth;
+    
+    // 阻止拖拽时的排序事件触发与默认冒泡行为
+    resizer.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      startX = e.pageX;
+      // 读取当前的初始物理宽度
+      startWidth = col.offsetWidth;
+      
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+      resizer.classList.add('resizing');
+    });
+    
+    // 阻止手柄被无意间点击引起误排序
+    resizer.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    
+    function onMouseMove(e) {
+      const width = startWidth + (e.pageX - startX);
+      if (width > 60) { // 限制最小像素
+        col.style.width = width + 'px';
+        col.style.minWidth = width + 'px';
+        col.style.maxWidth = width + 'px';
+      }
+    }
+    
+    function onMouseUp() {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      resizer.classList.remove('resizing');
+    }
+  });
+}
+
+// ===== TABLE SORTING & FILTERING =====
+const tableSortState = {};
+
+function initTableSorting(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const headers = table.querySelectorAll('thead tr:first-child th');
+  headers.forEach((th, idx) => {
+    if (th.dataset.sortInit) return;
+    th.dataset.sortInit = "true";
+    
+    // 只为带有数据映射列名 (data-col-name) 的列加装鼠标指针并激活事件
+    if (th.dataset.colName) {
+      th.style.cursor = 'pointer';
+      th.addEventListener('click', () => {
+        const isAsc = th.classList.contains('sort-asc');
+        const direction = isAsc ? 'desc' : 'asc';
+        
+        // 样式类重置与指向性更新
+        headers.forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
+        th.classList.add(direction === 'asc' ? 'sort-asc' : 'sort-desc');
+        
+        if (backendSortTables[tableId]) {
+          // 调用后端全局排序
+          backendSortTables[tableId](th.dataset.colName, direction);
+        } else {
+          // 静态表格回退至客户端 DOM 排序
+          sortTable(tableId, idx);
+        }
+      });
+    } else {
+      // 对不具有 data-col-name 的一阶标准静态表（如 sources-table）提供传统兼容性排序
+      if (!backendSortTables[tableId]) {
+        th.style.cursor = 'pointer';
+        th.addEventListener('click', () => sortTable(tableId, idx));
+      }
+    }
+  });
+  
+  initColumnFilters(tableId);
+}
+
+function initColumnFilters(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const filterInputs = table.querySelectorAll('.col-filter');
+  filterInputs.forEach(input => {
+    if (input.dataset.filterInit) return;
+    input.dataset.filterInit = "true";
+    input.addEventListener('input', () => {
+      applyTableFilters(tableId);
+    });
+  });
+}
+
+function applyTableFilters(tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const tbody = table.querySelector('tbody');
+  const rows = tbody.querySelectorAll('tr');
+  const filterInputs = table.querySelectorAll('.col-filter');
+  
+  const filters = {};
+  filterInputs.forEach(input => {
+    const col = input.dataset.col;
+    const value = input.value.toLowerCase().trim();
+    if (value) filters[col] = value;
+  });
+  
+  rows.forEach(row => {
+    let shouldShow = true;
+    for (const [col, filterValue] of Object.entries(filters)) {
+      const cell = row.children[col];
+      if (cell && !cell.textContent.toLowerCase().includes(filterValue)) {
+        shouldShow = false;
+        break;
+      }
+    }
+    row.style.display = shouldShow ? '' : 'none';
+  });
+}
+
+function sortTable(tableId, colIndex) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const isAsc = tableSortState[tableId] === colIndex ? !tableSortState[`${tableId}_dir`] : true;
+  
+  table.querySelectorAll('thead tr:first-child th').forEach((th, idx) => {
+    th.classList.remove('sort-asc', 'sort-desc');
+    if (idx === colIndex) {
+      th.classList.add(isAsc ? 'sort-asc' : 'sort-desc');
+    }
+  });
+  
+  rows.sort((a, b) => {
+    const aCell = a.children[colIndex];
+    const bCell = b.children[colIndex];
+    
+    if (!aCell || !bCell) return 0;
+    
+    const aVal = aCell.textContent.trim() || '';
+    const bVal = bCell.textContent.trim() || '';
+    
+    const aNum = parseFloat(aVal.replace(/,/g, '').split(/[\s]/)[0]);
+    const bNum = parseFloat(bVal.replace(/,/g, '').split(/[\s]/)[0]);
+    
+    if (!isNaN(aNum) && !isNaN(bNum)) {
+      return isAsc ? aNum - bNum : bNum - aNum;
+    }
+    
+    return isAsc 
+      ? aVal.localeCompare(bVal, 'zh', {numeric: true})
+      : bVal.localeCompare(aVal, 'zh', {numeric: true});
+  });
+  
+  rows.forEach(row => tbody.appendChild(row));
+  
+  tableSortState[tableId] = colIndex;
+  tableSortState[`${tableId}_dir`] = isAsc;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('table').forEach(table => {
+    if (table.id) {
+      initTableSorting(table.id);
+      makeTableResizable(table.id); // 默认激活列宽调节机制
+    }
+  });
+});
+
+navigate('home');
+</script>
+</body>
+</html>

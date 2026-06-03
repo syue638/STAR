@@ -1,0 +1,299 @@
+/* ===== 全局背景 ===== */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+
+    background:
+        linear-gradient(rgba(10,20,40,0.6), rgba(5,10,20,0.7)),
+        url("../images/bg.png");
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: scroll;
+
+    color: white;
+}
+
+
+/* ===== 顶部导航栏 ===== */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 15px 40px;
+
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(6px);
+
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+/* 导航 */
+.nav {
+    display: flex;
+    align-items: center;
+}
+
+.nav a, .dropdown span {
+    margin-left: 25px;
+    text-decoration: none;
+    color: #cfe8ff;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.nav a:hover, .dropdown span:hover {
+    color: #00c6ff;
+}
+
+
+/* ===== 下拉菜单 ===== */
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+
+    background: rgba(20,30,50,0.95);
+    backdrop-filter: blur(10px);
+
+    min-width: 160px;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.dropdown-content a {
+    display: block;
+    padding: 8px;
+    color: white;
+    text-decoration: none;
+}
+
+.dropdown-content a:hover {
+    color: #00c6ff;
+}
+
+.dropdown:hover .dropdown-content {
+    display: block;
+}
+
+
+/* ===== Logo 区域 ===== */
+.logo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #00c6ff;
+    line-height: 1;
+}
+
+.logo-subtitle {
+    font-size: 15px;
+    color: #c7d5e2;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+}
+
+
+/* ===== 主内容区域 ===== */
+.main {
+    max-width: 1000px;
+    margin: 0;
+    padding-left: 30px;
+    margin-top: 10px;
+}
+
+
+/* ===== Section Header ===== */
+.section-header {
+    text-align: left;
+    margin-bottom: 50px;
+    margin-top: 40px;
+}
+
+.section-header h2 {
+    font-size: 32px;
+    color: #00c6ff;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+}
+
+.section-header p {
+    font-size: 18px;
+    color: #8aa0b5;
+    max-width: 500px;
+    margin: 0;
+}
+
+
+/* ===== 5卡片布局（核心） ===== */
+.card-grid {
+    display: grid;
+
+    grid-template-columns: repeat(3, 260px);
+    grid-template-rows: repeat(3, 220px);
+
+    gap: 30px;
+
+    justify-content: start;   /* 左对齐（你现在的风格） */
+}
+
+
+/* ===== 卡片通用样式 ===== */
+.card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+    border-radius: 24px;
+
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+
+    border: 1px solid rgba(255,255,255,0.2);
+
+    text-decoration: none;
+    color: white;
+
+    transition: 0.3s;
+    text-align: center;
+
+    position: relative;
+}
+
+/* hover效果 */
+.card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 0 30px rgba(0,198,255,0.6);
+    border-color: rgba(0,198,255,0.5);
+}
+
+
+/* ===== 图标 ===== */
+.card img {
+    width: 80px;
+    margin-bottom: 15px;
+}
+
+
+/* ===== 标题 ===== */
+.card h3 {
+    font-size: 22px;
+    margin-bottom: 10px;
+    color: #00c6ff;
+}
+
+
+/* ===== 四个角定位 ===== */
+/* 四个角（骰子5） */
+.pos-1 { grid-column: 1; grid-row: 1; transform: translate(80px, 0px)} /* 左上 */
+.pos-2 { grid-column: 3; grid-row: 1; transform: translate(-80px, 0px);} /* 右上 */
+.pos-3 { grid-column: 1; grid-row: 3;transform: translate(80px, -180px) } /* 左下 */
+.pos-4 { grid-column: 3; grid-row: 3; transform: translate(-80px, -180px)} /* 右下 */
+
+/* 中间 */
+.center-card {
+    grid-column: 2;
+    grid-row: 2;
+    z-index: 10;              /* ❗压住其他卡片 */
+    transform: translate(0px, -80px) ;
+    box-shadow: 0 0 0px rgba(0,198,255,0.8);
+    border-color: #8aa0b5;
+}
+
+/* 中心hover增强 */
+.center-card:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 10px rgba(0,198,255,0.9);
+}
+
+
+
+/* ===== 响应式设计 ===== */
+@media (max-width: 1024px) {
+
+    .main {
+        padding-left: 40px;
+    }
+
+    .card-grid {
+        grid-template-columns: repeat(3, 180px);
+        grid-template-rows: repeat(3, 180px);
+        gap: 20px;
+    }
+
+    .card img {
+        width: 65px;
+    }
+}
+
+/* ===== 强制骰子布局（最终版本） ===== */
+.card-grid {
+    display: grid !important;
+
+    grid-template-columns: 260px 260px 260px !important;
+    grid-template-rows: 220px 220px 220px !important;
+
+    gap: 30px;
+}
+
+
+
+@media (max-width: 768px) {
+
+    .main {
+        padding-left: 30px;
+        padding-right: 30px;
+    }
+
+    .card-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+    }
+
+    .pos-1, .pos-2, .pos-3, .pos-4, .center-card {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .center-card {
+        transform: none;
+    }
+
+    .logo-subtitle {
+        font-size: 10px;
+    }
+}
+
+.card-grid {
+    display: grid !important;
+
+    grid-template-columns: 260px 260px 260px !important;
+    grid-template-rows: 220px 220px 220px !important;
+
+    gap: 0px;
+}
+
+/* 表格横向滚动 */
+.table-responsive {
+    overflow-x: auto;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+/* 变异轨迹圈圈样式 */
+.traj-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1px solid #3b82f6; display: inline-block;
+    margin: 0 1px; flex-shrink: 0;
+}
