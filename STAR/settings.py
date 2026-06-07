@@ -16,15 +16,13 @@ ALLOWED_HOSTS = ['*']  # 允许任何本地和外部主机访问，避免 Host �
 
 # 3. 注册的应用程序列表
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    
-    # 核心子应用
-    'core',  # 👈 确保这里指向您改名后的 core 目录
+'django.contrib.admin',
+'django.contrib.auth',
+'django.contrib.contenttypes',
+'django.contrib.sessions',
+'django.contrib.messages',
+'django.contrib.staticfiles',
+'core', 
 ]
 
 # 4. 中间件配置
@@ -100,7 +98,14 @@ USE_TZ = True
 
 
 # 10. 静态资源（CSS、JS、Images）基础 URL
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+
+STATICFILES_DIRS = [
+    BASE_DIR / 'static',
+]
+
+
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # 11. 自增主键的字段类型默认配置
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
